@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Indicadores — Frota Refrigerada VSF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --canvas:#ECEFF1;--surface:#FFFFFF;--ink:#16242B;--muted:#6E828C;--line:#D7DEE2;
+    --cold:#0E7C86;--cold-soft:#7CC4C9;--manga:#E29A2C;--uva:#6B3FA0;--risk:#C4543B;--ok:#3F8F5B;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--canvas);color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px 64px}
+
+  header{background:var(--ink);color:#EAF1F3;padding:28px 0 26px;border-bottom:3px solid var(--cold)}
+  .head-inner{max-width:1240px;margin:0 auto;padding:0 24px;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+  .eyebrow{font-family:"Space Mono",monospace;font-size:11px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--cold-soft);margin:0 0 8px}
+  h1{font-family:"Archivo",sans-serif;font-weight:800;font-size:clamp(22px,3.4vw,34px);
+    margin:0;letter-spacing:-.01em;line-height:1.08;max-width:700px}
+  .sub{color:#9DB2BB;font-size:14px;margin:10px 0 0;max-width:640px}
+
+  .thesis{background:linear-gradient(100deg,#0E7C86,#0a5a62);color:#fff;border-radius:14px;
+    padding:24px 30px;margin:26px 0 24px;display:flex;align-items:center;gap:28px;flex-wrap:wrap;
+    box-shadow:0 10px 30px -18px rgba(14,124,134,.9)}
+  .thesis .big{font-family:"Space Mono",monospace;font-weight:700;font-size:clamp(38px,6.5vw,62px);
+    line-height:.9;letter-spacing:-.02em}
+  .thesis .big small{font-size:.4em;opacity:.8;font-weight:400;display:block;margin-top:4px}
+  .thesis .txt{flex:1;min-width:240px}
+  .thesis .txt h2{font-family:"Archivo";font-weight:700;font-size:18px;margin:0 0 6px}
+  .thesis .txt p{margin:0;font-size:13.5px;color:#D6EEF0;max-width:560px}
+  .divider-v{width:1px;align-self:stretch;background:rgba(255,255,255,.25)}
+
+  /* slicer panel */
+  .slicers{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+  .slicers-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .slicers-top .title{font-family:"Archivo";font-weight:700;font-size:15px;display:flex;align-items:center;gap:9px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--cold);display:inline-block}
+  .status{font-family:"Space Mono",monospace;font-size:12.5px;color:var(--ink);background:#EAF3F4;
+    border:1px solid var(--cold-soft);padding:6px 12px;border-radius:7px}
+  .status b{color:var(--cold)}
+  .clearbtn{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:7px;
+    padding:6px 12px;font-size:12.5px;cursor:pointer;font-family:"Inter"}
+  .clearbtn:hover{border-color:var(--risk);color:var(--risk)}
+  .slicer-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .slicer{}
+  .slicer .lbl{font-family:"Space Mono",monospace;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--muted);padding:5px 11px;border-radius:18px;
+    font-size:12px;font-weight:500;cursor:pointer;font-family:"Inter";transition:all .12s}
+  .chip:hover{border-color:var(--cold-soft)}
+  .chip.active{background:var(--cold);border-color:var(--cold);color:#fff}
+  .chip.dim-porto.active{background:var(--manga);border-color:var(--manga)}
+  .chip.dim-fruta.active{background:var(--uva);border-color:var(--uva)}
+  .chip.dim-pico.active{background:var(--ok);border-color:var(--ok)}
+
+  .valbar{display:flex;align-items:center;gap:10px;margin:0 0 22px;font-size:13px;color:var(--muted)}
+  .toggle{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .toggle button{border:0;background:none;padding:7px 14px;font-family:"Space Mono",monospace;font-size:12px;cursor:pointer;color:var(--muted)}
+  .toggle button.active{background:var(--cold);color:#fff}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:26px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cold)}
+  .kpi.k-manga::before{background:var(--manga)}.kpi.k-uva::before{background:var(--uva)}.kpi.k-risk::before{background:var(--risk)}
+  .kpi .label{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:8px;min-height:30px}
+  .kpi .val{font-family:"Space Mono",monospace;font-weight:700;font-size:28px;line-height:1;color:var(--ink)}
+  .kpi .val small{font-size:13px;color:var(--muted);font-weight:400}
+
+  .section{margin:0 0 14px;display:flex;align-items:baseline;gap:14px;padding-top:16px}
+  .section .n{font-family:"Space Mono",monospace;font-size:13px;color:var(--cold);font-weight:700}
+  .section h3{font-family:"Archivo";font-weight:700;font-size:18px;margin:0}
+  .section .tag{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    color:#fff;background:var(--risk);padding:3px 9px;border-radius:20px;margin-left:auto;align-self:center}
+
+  .grid{display:grid;gap:16px;margin-bottom:8px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;display:flex;flex-direction:column}
+  .card.feature{border:1.5px solid var(--cold);box-shadow:0 8px 26px -20px rgba(14,124,134,.8)}
+  .card h4{font-family:"Archivo";font-weight:600;font-size:14px;margin:0 0 2px}
+  .card .q{font-family:"Space Mono",monospace;font-size:10px;color:var(--cold);margin:0 0 10px;letter-spacing:.04em}
+  .chart-box{position:relative;flex:1;min-height:198px}
+  .chart-box.tall{min-height:224px}
+  .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+    color:var(--muted);font-size:12.5px;padding:20px}
+
+  footer{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  @media(max-width:900px){.g3{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:620px){.g3,.g2{grid-template-columns:1fr}.thesis{padding:22px}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div>
+      <p class="eyebrow">UNIVASF · Logística de Distribuição · 2026</p>
+      <h1>Painel de Indicadores — Frota Refrigerada do Vale do São Francisco</h1>
+      <p class="sub">7 respostas individuais de estagiários de empresas exportadoras. Use os filtros para cruzar perfis e recalcular todos os indicadores.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="thesis">
+    <div class="big">0%<small>frota própria (no total)</small></div>
+    <div class="divider-v"></div>
+    <div class="txt">
+      <h2>A terceirização é a regra, não a exceção</h2>
+      <p>Nenhum dos 7 respondentes opera com frota exclusivamente própria: 4 são terceirizados integrais e 3 operam em modelo híbrido. Filtre abaixo para investigar como cada perfil responde aos demais indicadores.</p>
+    </div>
+  </div>
+
+  <!-- SLICERS -->
+  <div class="slicers">
+    <div class="slicers-top">
+      <span class="title"><span class="dot"></span>Filtros cruzados</span>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="status" id="status">Mostrando <b>7</b> de 7 respondentes</span>
+        <button class="clearbtn" id="clearBtn">Limpar filtros</button>
+      </div>
+    </div>
+    <div class="slicer-row">
+      <div class="slicer">
+        <div class="lbl">Estrutura de transporte</div>
+        <div class="chips" data-dim="estrutura">
+          <button class="chip active" data-val="">Todas</button>
+          <button class="chip" data-val="Frota terceirizada">Terceirizada</button>
+          <button class="chip" data-val="Modelo híbrido">Híbrida</button>
+        </div>
+      </div>
+      <div class="slicer">
+        <div class="lbl">Porto de embarque</div>
+        <div class="chips" data-dim="porto">
+          <button class="chip dim-porto active" data-val="">Todos</button>
+          <button class="chip dim-porto" data-val="Pecém (CE)">Pecém</button>
+          <button class="chip dim-porto" data-val="Salvador (BA)">Salvador</button>
+          <button class="chip dim-porto" data-val="Suape (PE)">Suape</button>
+          <button class="chip dim-porto" data-val="Natal (RN)">Natal</button>
+          <button class="chip dim-porto" data-val="Santos (SP)">Santos</button>
+        </div>
+      </div>
+      <div class="slicer">
+        <div class="lbl">Fruta exportada</div>
+        <div class="chips" data-dim="fruta">
+          <button class="chip dim-fruta active" data-val="">Todas</button>
+          <button class="chip dim-fruta" data-val="Manga">Manga</button>
+          <button class="chip dim-fruta" data-val="Uva de mesa">Uva de mesa</button>
+        </div>
+      </div>
+      <div class="slicer">
+        <div class="lbl">Período de pico</div>
+        <div class="chips" data-dim="pico">
+          <button class="chip dim-pico active" data-val="">Todos</button>
+          <button class="chip dim-pico" data-val="Out–Dez">Out–Dez</button>
+          <button class="chip dim-pico" data-val="Jul–Set">Jul–Set</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="valbar">
+    <span>Exibir valores como:</span>
+    <div class="toggle" id="modeToggle">
+      <button data-mode="pct" class="active">%</button>
+      <button data-mode="abs">N respostas</button>
+    </div>
+    <span style="font-size:12px">As percentagens são relativas ao grupo filtrado.</span>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- SECTION 1 -->
+  <div class="section"><span class="n">01</span><h3>Perfil de exportação</h3></div>
+  <div class="grid g3">
+    <div class="card"><h4>Frutas exportadas</h4><p class="q">Q1 · múltipla escolha</p><div class="chart-box"><canvas id="c1"></canvas><div class="empty" id="e1" style="display:none">Sem respondentes neste filtro</div></div></div>
+    <div class="card"><h4>Destinos de exportação</h4><p class="q">Q2 · múltipla escolha</p><div class="chart-box"><canvas id="c2"></canvas><div class="empty" id="e2" style="display:none">Sem respondentes neste filtro</div></div></div>
+    <div class="card"><h4>Porto de embarque</h4><p class="q">Q3 · múltipla escolha</p><div class="chart-box"><canvas id="c3"></canvas><div class="empty" id="e3" style="display:none">Sem respondentes neste filtro</div></div></div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section"><span class="n">02</span><h3>Estrutura de transporte e terceirização</h3><span class="tag">eixo central</span></div>
+  <div class="grid g2">
+    <div class="card feature"><h4>Como a empresa estrutura o transporte</h4><p class="q">Q4 · resposta única</p><div class="chart-box tall"><canvas id="c4"></canvas><div class="empty" id="e4" style="display:none">Sem respondentes neste filtro</div></div></div>
+    <div class="card"><h4>Parcela da carga via terceiros</h4><p class="q">Q5 · resposta única</p><div class="chart-box tall"><canvas id="c5"></canvas><div class="empty" id="e5" style="display:none">Sem respondentes neste filtro</div></div></div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section"><span class="n">03</span><h3>Indicadores de frota</h3></div>
+  <div class="grid g2">
+    <div class="card"><h4>Veículos reefer no período de pico</h4><p class="q">Q6 · resposta única</p><div class="chart-box"><canvas id="c6"></canvas><div class="empty" id="e6" style="display:none">Sem respondentes neste filtro</div></div></div>
+    <div class="card"><h4>Capacidade de carga por veículo</h4><p class="q">Q7 · resposta única</p><div class="chart-box"><canvas id="c7"></canvas><div class="empty" id="e7" style="display:none">Sem respondentes neste filtro</div></div></div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section"><span class="n">04</span><h3>Operação, sazonalidade e riscos</h3></div>
+  <div class="grid g3">
+    <div class="card"><h4>Período de maior demanda</h4><p class="q">Q8 · resposta única</p><div class="chart-box"><canvas id="c8"></canvas><div class="empty" id="e8" style="display:none">Sem respondentes neste filtro</div></div></div>
+    <div class="card"><h4>Perdas por falha na cadeia do frio</h4><p class="q">Q9 · resposta única</p><div class="chart-box"><canvas id="c9"></canvas><div class="empty" id="e9" style="display:none">Sem respondentes neste filtro</div></div></div>
+    <div class="card"><h4>Maior gargalo do escoamento</h4><p class="q">Q10 · múltipla escolha</p><div class="chart-box"><canvas id="c10"></canvas><div class="empty" id="e10" style="display:none">Sem respondentes neste filtro</div></div></div>
+  </div>
+
+  <footer>
+    <span>Fonte: 7 respostas individuais do questionário (Google Forms, 2026). Elaboração própria.</span>
+    <span>Q5–Q10 têm 6 respostas (1 respondente não preencheu). Múltipla escolha soma mais de 100%.</span>
+  </footer>
+</div>
+
+<script>
+const PAL={cold:'#0E7C86',coldSoft:'#7CC4C9',manga:'#E29A2C',uva:'#6B3FA0',risk:'#C4543B',ok:'#3F8F5B',muted:'#B7C2C8',ink:'#16242B'};
+
+// ---- row-level data: 7 respondents ----
+const R=[
+ {id:1,frutas:['Uva de mesa'],destinos:['Holanda','Espanha','EUA','Reino Unido'],portos:['Salvador (BA)','Suape (PE)','Pecém (CE)'],estrutura:'Modelo híbrido',pct:'51–75%',frota:'11–20',capac:'16–25 t',pico:'Out–Dez',perdas:'Até 10%',gargalos:['Condição das rodovias','Custo do frete','Controle de temperatura']},
+ {id:2,frutas:['Uva de mesa'],destinos:['Espanha'],portos:['Santos (SP)'],estrutura:'Frota terceirizada',pct:null,frota:null,capac:null,pico:null,perdas:null,gargalos:null},
+ {id:3,frutas:['Uva de mesa'],destinos:['Espanha'],portos:['Santos (SP)'],estrutura:'Frota terceirizada',pct:'51–75%',frota:'Mais de 20',capac:'Até 15 t',pico:'Out–Dez',perdas:'Até 10%',gargalos:['Custo do frete']},
+ {id:4,frutas:['Manga','Uva de mesa'],destinos:['EUA'],portos:['Salvador (BA)','Pecém (CE)'],estrutura:'Modelo híbrido',pct:'Até 25%',frota:'Mais de 20',capac:'16–25 t',pico:'Jul–Set',perdas:'Não sei',gargalos:['Custo do frete','Distância até o porto']},
+ {id:5,frutas:['Manga','Uva de mesa'],destinos:['Holanda','Espanha','EUA','Reino Unido','Ásia'],portos:['Salvador (BA)','Pecém (CE)'],estrutura:'Modelo híbrido',pct:'Até 25%',frota:'11–20',capac:'Acima de 25 t',pico:'Out–Dez',perdas:'Não sei',gargalos:['Disponibilidade de veículos no pico','Distância até o porto','Disp. de contêiner refrigerado']},
+ {id:6,frutas:['Manga','Uva de mesa'],destinos:['Holanda','Espanha','EUA','Reino Unido'],portos:['Pecém (CE)','Natal (RN)'],estrutura:'Frota terceirizada',pct:'Acima de 75%',frota:'Mais de 20',capac:'16–25 t',pico:'Out–Dez',perdas:'Não houve',gargalos:['Custo do frete','Disponibilidade de veículos no pico','Distância até o porto']},
+ {id:7,frutas:['Manga','Uva de mesa'],destinos:['Espanha','Reino Unido'],portos:['Suape (PE)'],estrutura:'Frota terceirizada',pct:'51–75%',frota:'11–20',capac:'Não sei',pico:'Out–Dez',perdas:'Não sei',gargalos:['Condição das rodovias','Custo do frete','Distância até o porto','Controle de temperatura']},
+];
+
+// ---- chart definitions ----
+const C={
+ c1:{field:'frutas',multi:true,cats:['Manga','Uva de mesa','Melão','Melancia'],colors:[PAL.manga,PAL.uva,PAL.coldSoft,PAL.coldSoft],kind:'barH'},
+ c2:{field:'destinos',multi:true,cats:['Espanha','EUA','Reino Unido','Holanda','Ásia'],colors:[PAL.cold,PAL.cold,PAL.cold,PAL.cold,PAL.coldSoft],kind:'barH'},
+ c3:{field:'portos',multi:true,cats:['Pecém (CE)','Salvador (BA)','Suape (PE)','Santos (SP)','Natal (RN)'],colors:[PAL.cold,PAL.coldSoft,PAL.coldSoft,PAL.muted,PAL.muted],kind:'barH'},
+ c4:{field:'estrutura',multi:false,cats:['Frota terceirizada','Modelo híbrido','Frota própria'],colors:[PAL.cold,PAL.manga,PAL.risk],kind:'doughnut'},
+ c5:{field:'pct',multi:false,cats:['Até 25%','26–50%','51–75%','Acima de 75%','Não se aplica'],colors:[PAL.coldSoft,PAL.cold,PAL.cold,PAL.uva,PAL.muted],kind:'doughnut'},
+ c6:{field:'frota',multi:false,cats:['1–5','6–10','11–20','Mais de 20','Não sei'],colors:[PAL.coldSoft,PAL.coldSoft,PAL.cold,PAL.manga,PAL.muted],kind:'doughnut'},
+ c7:{field:'capac',multi:false,cats:['Até 15 t','16–25 t','Acima de 25 t','Não sei'],colors:[PAL.coldSoft,PAL.cold,PAL.uva,PAL.muted],kind:'doughnut'},
+ c8:{field:'pico',multi:false,cats:['Jan–Mar','Abr–Jun','Jul–Set','Out–Dez','Não sei'],colors:[PAL.coldSoft,PAL.coldSoft,PAL.manga,PAL.cold,PAL.muted],kind:'doughnut'},
+ c9:{field:'perdas',multi:false,cats:['Não houve','Até 10%','11–20%','21–35%','Acima de 35%','Não sei'],colors:[PAL.ok,PAL.cold,PAL.manga,PAL.risk,PAL.risk,PAL.muted],kind:'barV'},
+ c10:{field:'gargalos',multi:true,cats:['Custo do frete','Distância até o porto','Condição das rodovias','Disponibilidade de veículos no pico','Controle de temperatura','Disp. de contêiner refrigerado'],colors:[PAL.risk,PAL.manga,PAL.cold,PAL.cold,PAL.cold,PAL.coldSoft],kind:'barH'},
+};
+
+let MODE='pct';
+const filters={estrutura:'',porto:'',fruta:'',pico:''};
+const charts={};
+
+function matches(r){
+ if(filters.estrutura && r.estrutura!==filters.estrutura) return false;
+ if(filters.porto && !(r.portos||[]).includes(filters.porto)) return false;
+ if(filters.fruta && !(r.frutas||[]).includes(filters.fruta)) return false;
+ if(filters.pico && r.pico!==filters.pico) return false;
+ return true;
+}
+
+function compute(def, subset){
+ // n = respondents who answered this question within subset
+ const answered = subset.filter(r => def.multi ? Array.isArray(r[def.field]) : r[def.field]!=null);
+ const n = answered.length;
+ const counts = def.cats.map(cat => answered.filter(r =>
+   def.multi ? (r[def.field]||[]).includes(cat) : r[def.field]===cat).length);
+ return {counts, n};
+}
+
+function buildChart(id){
+ const def=C[id], ctx=document.getElementById(id);
+ const isBar=def.kind.startsWith('bar'), horizontal=def.kind==='barH';
+ charts[id]=new Chart(ctx,{
+  type:isBar?'bar':'doughnut',
+  data:{labels:def.cats,datasets:[{data:def.cats.map(()=>0),backgroundColor:def.colors,borderColor:'#fff',borderWidth:isBar?0:2,borderRadius:isBar?5:0,maxBarThickness:28,hoverOffset:isBar?0:6}]},
+  options:{
+   indexAxis:horizontal?'y':'x',responsive:true,maintainAspectRatio:false,
+   animation:{duration:400},cutout:isBar?undefined:'58%',layout:{padding:isBar?{left:6,right:4}:4},
+   plugins:{
+    legend:{display:!isBar,position:'bottom',labels:{font:{family:'Inter',size:10.5},color:PAL.ink,padding:9,boxWidth:10,boxHeight:10,usePointStyle:true}},
+    tooltip:{backgroundColor:PAL.ink,padding:10,cornerRadius:7,titleFont:{family:'Archivo',size:12},bodyFont:{family:'Space Mono',size:12},
+     callbacks:{label:(c)=>{const cnt=charts[id]._counts[c.dataIndex],n=charts[id]._n;const pct=n?(cnt/n*100):0;
+       return MODE==='pct'?` ${pct.toLocaleString('pt-BR',{maximumFractionDigits:1})}%  (${cnt} de ${n})`:` ${cnt} de ${n}  (${pct.toLocaleString('pt-BR',{maximumFractionDigits:1})}%)`;}}}
+   },
+   scales:isBar?{
+    x:{display:horizontal,beginAtZero:true,grid:{color:'#EEF2F4'},ticks:{color:PAL.muted,font:{family:'Space Mono',size:10},precision:0,callback:(v)=>MODE==='pct'?v+'%':v}},
+    y:{display:true,grid:{display:false},ticks:{color:PAL.ink,font:{family:'Inter',size:10}, padding:4,crossAlign:'far'}},
+    ...(horizontal?{}:{y:{display:false,beginAtZero:true},x:{grid:{display:false},ticks:{color:PAL.ink,font:{family:'Inter',size:10.5}}}})
+   }:{}
+  }
+ });
+}
+
+function refresh(){
+ const subset=R.filter(matches);
+ // status
+ document.getElementById('status').innerHTML=`Mostrando <b>${subset.length}</b> de 7 respondentes`;
+ // KPIs
+ renderKPIs(subset);
+ // charts
+ Object.keys(C).forEach(id=>{
+  const {counts,n}=compute(C[id],subset);
+  const ch=charts[id]; ch._counts=counts; ch._n=n;
+  const empty=document.getElementById('e'+id.slice(1));
+  if(n===0){ ch.canvas.style.visibility='hidden'; empty.style.display='flex'; }
+  else{ ch.canvas.style.visibility='visible'; empty.style.display='none'; }
+  ch.data.datasets[0].data = MODE==='pct' ? counts.map(c=>n?+(c/n*100).toFixed(1):0) : counts;
+  ch.update();
+ });
+}
+
+function renderKPIs(subset){
+ const n=subset.length;
+ const terc=subset.filter(r=>r.estrutura==='Frota terceirizada'||r.estrutura==='Modelo híbrido').length;
+ const ans8=subset.filter(r=>r.pico!=null); const out=ans8.filter(r=>r.pico==='Out–Dez').length;
+ const ans6=subset.filter(r=>r.frota!=null); const big=ans6.filter(r=>r.frota==='11–20'||r.frota==='Mais de 20').length;
+ const pct=(a,b)=>b?(a/b*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
+ const cards=[
+  {cls:'',label:'Respondentes no filtro',val:n,unit:' de 7'},
+  {cls:'',label:'Terceirização (total ou híbrida)',val:n?pct(terc,n):'—',unit:n?'%':''},
+  {cls:'k-manga',label:'Apontam pico em Out–Dez',val:ans8.length?pct(out,ans8.length):'—',unit:ans8.length?'%':''},
+  {cls:'k-uva',label:'Usam 11+ veículos no pico',val:ans6.length?pct(big,ans6.length):'—',unit:ans6.length?'%':''},
+ ];
+ document.getElementById('kpis').innerHTML=cards.map(c=>
+  `<div class="kpi ${c.cls}"><div class="label">${c.label}</div><div class="val">${c.val}<small>${c.unit}</small></div></div>`).join('');
+}
+
+// init
+Object.keys(C).forEach(buildChart);
+refresh();
+
+// slicer clicks
+document.querySelectorAll('.slicer .chips').forEach(group=>{
+ group.addEventListener('click',(e)=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  const dim=group.dataset.dim;
+  filters[dim]=b.dataset.val;
+  group.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===b));
+  refresh();
+ });
+});
+// value toggle
+document.getElementById('modeToggle').addEventListener('click',(e)=>{
+ const b=e.target.closest('button'); if(!b) return;
+ MODE=b.dataset.mode;
+ document.querySelectorAll('#modeToggle button').forEach(x=>x.classList.toggle('active',x===b));
+ refresh();
+});
+// clear
+document.getElementById('clearBtn').addEventListener('click',()=>{
+ Object.keys(filters).forEach(k=>filters[k]='');
+ document.querySelectorAll('.slicer .chips').forEach(group=>{
+  group.querySelectorAll('.chip').forEach((x,i)=>x.classList.toggle('active',i===0));
+ });
+ refresh();
+});
+</script>
+</body>
+</html>
